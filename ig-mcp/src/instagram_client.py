@@ -454,7 +454,7 @@ class InstagramClient:
                         raise InstagramAPIError(f"Video processing failed: {code}")
                     await asyncio.sleep(3)
                 else:
-                    raise InstagramAPIError("Video processing timed out")
+                    raise InstagramAPIError(f"Video processing timed out, last status: {status}")
 
             # Step 2: Publish the media
             publish_data = {"creation_id": container_id}
