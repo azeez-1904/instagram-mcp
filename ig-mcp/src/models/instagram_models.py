@@ -140,6 +140,14 @@ class PublishMediaRequest(BaseModel):
         # We'll validate the combination in model_validator
         return v
 
+    @field_validator("creation_id")
+    @classmethod
+    def validate_creation_id(cls, v):
+        """Container ids are numeric; reject anything that could alter the Graph path."""
+        if v is not None and not v.isdigit():
+            raise ValueError("creation_id must be numeric")
+        return v
+
     @field_validator("caption")
     @classmethod
     def validate_caption_length(cls, v):
