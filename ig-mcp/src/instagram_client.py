@@ -2,6 +2,7 @@
 Instagram API client for MCP server.
 """
 
+import asyncio
 import json
 from datetime import datetime, timedelta
 from io import BytesIO
@@ -427,6 +428,7 @@ class InstagramClient:
                 container_data["image_url"] = str(request.image_url)
             elif request.video_url:
                 container_data["video_url"] = str(request.video_url)
+                container_data["media_type"] = "REELS"
             else:
                 raise InstagramAPIError("Either image_url or video_url is required")
 
@@ -438,6 +440,21 @@ class InstagramClient:
             )
 
             container_id = container_response["id"]
+
+            # Video containers must finish processing before publish.
+            if request.video_url and not request.image_url:
+                for _ in range(40):
+                    status = await self._make_request(
+                        "GET", container_id, params={"fields": "status_code"}
+                    )
+                    code = status.get("status_code")
+                    if code == "FINISHED":
+                        break
+                    if code in ("ERROR", "EXPIRED"):
+                        raise InstagramAPIError(f"Video processing failed: {code}")
+                    await asyncio.sleep(3)
+                else:
+                    raise InstagramAPIError("Video processing timed out")
 
             # Step 2: Publish the media
             publish_data = {"creation_id": container_id}
