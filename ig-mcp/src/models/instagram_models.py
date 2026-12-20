@@ -130,6 +130,7 @@ class PublishMediaRequest(BaseModel):
     caption: Optional[str] = None
     location_id: Optional[str] = None
     user_tags: Optional[List[UserTag]] = None
+    creation_id: Optional[str] = None  # resume a video container that was still processing
 
     @field_validator("image_url", "video_url")
     @classmethod

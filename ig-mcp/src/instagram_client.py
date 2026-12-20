@@ -419,31 +419,34 @@ class InstagramClient:
                 await self._validate_image_aspect_ratio(str(request.image_url))
             # Note: Video validation would require different logic (not implemented yet)
 
-            # Step 1: Create media container
-            container_data = {
-                "caption": request.caption or "",
-            }
-
-            if request.image_url:
-                container_data["image_url"] = str(request.image_url)
-            elif request.video_url:
-                container_data["video_url"] = str(request.video_url)
-                container_data["media_type"] = "REELS"
+            # Step 1: Create media container (or resume an existing one)
+            if request.creation_id:
+                container_id = request.creation_id
             else:
-                raise InstagramAPIError("Either image_url or video_url is required")
+                container_data = {
+                    "caption": request.caption or "",
+                }
 
-            if request.location_id:
-                container_data["location_id"] = request.location_id
+                if request.image_url:
+                    container_data["image_url"] = str(request.image_url)
+                elif request.video_url:
+                    container_data["video_url"] = str(request.video_url)
+                    container_data["media_type"] = "REELS"
+                else:
+                    raise InstagramAPIError("Either image_url or video_url is required")
 
-            container_response = await self._make_request(
-                "POST", f"{account_id}/media", data=container_data
-            )
+                if request.location_id:
+                    container_data["location_id"] = request.location_id
 
-            container_id = container_response["id"]
+                container_response = await self._make_request(
+                    "POST", f"{account_id}/media", data=container_data
+                )
+
+                container_id = container_response["id"]
 
             # Video containers must finish processing before publish.
-            if request.video_url and not request.image_url:
-                for _ in range(80):
+            if request.creation_id or (request.video_url and not request.image_url):
+                for _ in range(25):
                     status = await self._make_request(
                         "GET", container_id, params={"fields": "status_code"}
                     )
@@ -454,7 +457,9 @@ class InstagramClient:
                         raise InstagramAPIError(f"Video processing failed: {code}")
                     await asyncio.sleep(3)
                 else:
-                    raise InstagramAPIError(f"Video processing timed out, last status: {status}")
+                    raise InstagramAPIError(
+                        f"Video processing timed out. Retry with creation_id={container_id}. Last status: {status}"
+                    )
 
             # Step 2: Publish the media
             publish_data = {"creation_id": container_id}

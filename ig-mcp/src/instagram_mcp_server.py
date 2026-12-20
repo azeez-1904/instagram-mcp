@@ -200,6 +200,13 @@ class InstagramMCPServer:
                                     "Facebook location ID for geotagging (optional)"
                                 ),
                             },
+                            "creation_id": {
+                                "type": "string",
+                                "description": (
+                                    "Resume a video container that was still "
+                                    "processing (from a timeout error)"
+                                ),
+                            },
                         },
                         "anyOf": [
                             {"required": ["image_url"]},
