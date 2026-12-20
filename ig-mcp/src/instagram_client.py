@@ -443,7 +443,7 @@ class InstagramClient:
 
             # Video containers must finish processing before publish.
             if request.video_url and not request.image_url:
-                for _ in range(40):
+                for _ in range(80):
                     status = await self._make_request(
                         "GET", container_id, params={"fields": "status_code"}
                     )
